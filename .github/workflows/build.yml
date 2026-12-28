@@ -7,11 +7,14 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-13
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.2.app
 
       - name: Install Theos
         run: |
@@ -41,10 +44,11 @@ jobs:
       - name: Build
         run: make package FINALPACKAGE=1
 
-      - name: Collect dylib
+      - name: Collect artifacts
         run: |
           mkdir -p artifact
-          find .theos -name "*.dylib" -exec cp {} artifact/ \;
+          find . -name "Fluorite.dylib" -not -path "./.git/*" -exec cp {} artifact/ \;
+          find . -name "*.deb" -not -path "./.git/*" -exec cp {} artifact/ \;
           ls -la artifact/
 
       - name: Upload dylib
@@ -55,7 +59,7 @@ jobs:
 
       - name: Upload deb
         uses: actions/upload-artifact@v4
-        if: hashFiles('packages/*.deb') != ''
+        if: hashFiles('artifact/*.deb') != ''
         with:
           name: Fluorite-deb
-          path: packages/*.deb
+          path: artifact/*.deb
