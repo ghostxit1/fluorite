@@ -1,0 +1,9 @@
+Package: com.fluorite.eightbp
+Name: Fluorite
+Version: 2.6.4
+Architecture: iphoneos-arm64
+Description: 8 Ball Pool menu
+Maintainer: you
+Author: you
+Section: Tweaks
+Depends: mobilesubstrate
