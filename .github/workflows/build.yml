@@ -1,0 +1,61 @@
+name: Build Fluorite
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        run: |
+          brew install ldid
+          git clone --depth=1 --recursive https://github.com/theos/theos.git $HOME/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          echo "$HOME/theos/bin" >> $GITHUB_PATH
+
+      - name: Install iOS 15.0 SDK
+        run: |
+          mkdir -p $THEOS/sdks
+          cd $THEOS/sdks
+          curl -fsSLO https://github.com/theos/sdks/raw/master/iPhoneOS15.0.sdk.tar.xz
+          tar -xf iPhoneOS15.0.sdk.tar.xz
+          rm iPhoneOS15.0.sdk.tar.xz
+          ls -la $THEOS/sdks
+
+      - name: Vendor imgui
+        run: |
+          git clone --depth=1 https://github.com/ocornut/imgui.git /tmp/imgui
+          mkdir -p include/imgui include/imgui_backends
+          cp /tmp/imgui/*.h /tmp/imgui/*.cpp include/imgui/
+          cp /tmp/imgui/backends/imgui_impl_metal.h include/imgui/
+          cp /tmp/imgui/backends/imgui_impl_metal.mm include/imgui/
+          cp -r /tmp/imgui/backends/* include/imgui_backends/
+
+      - name: Build
+        run: make package FINALPACKAGE=1
+
+      - name: Collect dylib
+        run: |
+          mkdir -p artifact
+          find .theos -name "*.dylib" -exec cp {} artifact/ \;
+          ls -la artifact/
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fluorite-dylib
+          path: artifact/*.dylib
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v4
+        if: hashFiles('packages/*.deb') != ''
+        with:
+          name: Fluorite-deb
+          path: packages/*.deb
